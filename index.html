@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Áreas de Fiscalização – Campo Grande/MS (Planilha)</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Áreas de Fiscalização – Campo Grande/MS <small>Distribuição de planilha</small></h1>
+    <div class="bar">
+      <label class="btn" for="file">1. Carregar planilha</label>
+      <input id="file" type="file" accept=".xlsx,.xls,.csv,.ods" hidden>
+      <button id="btnDown" disabled>3. Baixar planilha com áreas (.xlsx)</button>
+      <button id="btnCsv" class="sec" disabled>Baixar .csv</button>
+      <button id="btnClear" class="sec" disabled>Limpar dados</button>
+      <select id="flt" title="Filtrar por fiscal"></select>
+    </div>
+    <div class="bar">
+      <input id="q" placeholder="Pesquisar um endereço avulso (ex.: Av. Afonso Pena, 1000) ou coordenadas -20.46, -54.62">
+      <button id="go" class="sec">Buscar</button>
+    </div>
+    <div id="res"></div>
+  </header>
+
+  <section id="mapping" hidden>
+    <b>2. Confirme as colunas da planilha</b>
+    <div class="grid">
+      <label>Como localizar?
+        <select id="mode">
+          <option value="latlng">Latitude e longitude em colunas separadas</option>
+          <option value="single">Coordenadas numa coluna só (ex.: -20.46, -54.62)</option>
+          <option value="addr">Endereço (busca automática)</option>
+        </select>
+      </label>
+      <label data-m="latlng">Coluna de latitude <select id="cLat"></select></label>
+      <label data-m="latlng">Coluna de longitude <select id="cLng"></select></label>
+      <label data-m="single">Coluna de coordenadas <select id="cSingle"></select></label>
+      <label data-m="addr">Coluna do endereço <select id="cAddr"></select></label>
+      <label data-m="addr">Número (opcional) <select id="cNum"></select></label>
+      <label data-m="addr">Bairro (opcional) <select id="cBairro"></select></label>
+    </div>
+    <div class="bar">
+      <button id="btnRun">Processar e colocar no mapa</button>
+      <button id="btnCancel" class="sec" hidden>Cancelar</button>
+      <span id="prog"></span>
+    </div>
+    <div class="note">Endereços são localizados um a um pelo OpenStreetMap (cerca de 1 por segundo); planilhas grandes demoram. Endereços já pesquisados ficam guardados neste navegador e não são consultados de novo.</div>
+  </section>
+
+  <main>
+    <div id="map"></div>
+    <aside id="side"></aside>
+  </main>
+</div>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="data/areas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
