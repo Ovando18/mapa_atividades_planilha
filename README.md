@@ -12,8 +12,14 @@ e permite baixar uma planilha com a **Área** e o **Fiscal responsável** de cad
 
 Os dados da planilha **não saem do navegador** (só os endereços são enviados ao OpenStreetMap para localizar).
 
-## Trocar o fiscal de uma área
-Edite `data/areas.js` (campo `fiscal` de cada área) e publique de novo.
+## Rodízio dos fiscais
+As áreas rodam a cada 3 meses, em sentido horário: o fiscal da área N vai para a N+1 (o da 14 vai para a 1).
+As trocas valem nas datas de `data/rodizio.js` (01/01, 01/04, 01/07 e 01/10 de 2027) e o site aplica sozinho, pela data de hoje.
+Há um seletor "Rodízio" para ver qualquer período, e a planilha baixada traz a coluna *Vigência do rodízio*.
+
+- `data/areas.js` guarda a **distribuição atual** (campo `fiscal`), que é o ponto de partida do rodízio.
+- Para incluir novas trocas, acrescente datas em `data/rodizio.js`.
+- Para mudar quem está em cada área (fora do rodízio), edite `fiscal` em `data/areas.js`.
 
 ## Arquivos
 - `index.html`, `style.css`, `app.js` – o site

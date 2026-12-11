@@ -8,6 +8,29 @@
   const byId = {};
   AREAS.forEach((a) => (byId[a.id] = a));
 
+  /* ---------- rodízio (sentido horário: área N -> N+1) ---------- */
+  const DATAS = (window.RODIZIO && window.RODIZIO.datas) || [];
+  const NA = AREAS.length;
+  const fmtBR = (iso) => iso.split('-').reverse().join('/');
+  function diaAnterior(iso) {
+    const d = new Date(iso + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  }
+  function hojeISO() {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Campo_Grande' }).format(new Date()); }
+    catch (e) { return new Date().toISOString().slice(0, 10); }
+  }
+  const rotDe = (iso) => DATAS.filter((d) => iso >= d).length;
+  // Na troca r, a área N é ocupada por quem estava na área N-r na distribuição atual.
+  const fiscalDe = (id, r) => AREAS[(((id - 1 - (r === undefined ? state.rot : r)) % NA) + NA) % NA].fiscal;
+  function vigenciaLabel(r) {
+    const ini = r === 0 ? null : DATAS[r - 1];
+    const fim = r < DATAS.length ? diaAnterior(DATAS[r]) : null;
+    if (!ini) return 'Distribuição atual (até ' + fmtBR(fim) + ')';
+    return fmtBR(ini) + (fim ? ' a ' + fmtBR(fim) : ' em diante');
+  }
+
   const state = {
     fileName: '',
     headers: [],
@@ -15,6 +38,7 @@
     results: [], // por linha: {lat,lng,area,status,precisao}
     markers: [], // por linha: marcador ou null
     filtro: '',
+    rot: 0, // quantas trocas do rodízio já valem (0 = distribuição atual)
     running: false,
     cancel: false,
   };
@@ -30,7 +54,7 @@
     p.bindTooltip('Área ' + a.id, { permanent: true, direction: 'center', className: 'lbl' });
     p.on('click', (e) => {
       L.DomEvent.stopPropagation(e);
-      L.popup().setLatLng(e.latlng).setContent(textNode('Área ' + a.id + ' — ' + a.fiscal)).openOn(map);
+      L.popup().setLatLng(e.latlng).setContent(textNode('Área ' + a.id + ' — ' + fiscalDe(a.id))).openOn(map);
     });
     polys[a.id] = p;
   });
@@ -273,7 +297,7 @@
     const r = state.results[i];
     const box = document.createElement('div');
     const t = document.createElement('b');
-    t.textContent = r.area ? 'Área ' + r.area + ' — ' + byId[r.area].fiscal : 'Fora das 14 áreas';
+    t.textContent = r.area ? 'Área ' + r.area + ' — ' + fiscalDe(r.area) : 'Fora das 14 áreas';
     box.appendChild(t);
     const ul = document.createElement('div');
     ul.style.marginTop = '4px';
@@ -304,7 +328,7 @@
       applyFilter();
       renderSide();
       if (state.filtro) {
-        const ids = AREAS.filter((a) => a.fiscal === state.filtro).map((a) => a.id);
+        const ids = AREAS.filter((a) => fiscalDe(a.id) === state.filtro).map((a) => a.id);
         map.fitBounds(L.featureGroup(ids.map((id) => polys[id])).getBounds());
       }
     });
@@ -312,13 +336,13 @@
   function applyFilter() {
     const fl = state.filtro;
     AREAS.forEach((a) => {
-      const on = !fl || a.fiscal === fl;
+      const on = !fl || fiscalDe(a.id) === fl;
       polys[a.id].setStyle({ fillOpacity: on ? 0.28 : 0.03, opacity: on ? 1 : 0.2 });
     });
     state.results.forEach((r, i) => {
       const m = state.markers[i];
       if (!m || !r) return;
-      const show = !fl || (r.area && byId[r.area].fiscal === fl);
+      const show = !fl || (r.area && fiscalDe(r.area) === fl);
       if (show) { if (!pointsLayer.hasLayer(m)) pointsLayer.addLayer(m); }
       else pointsLayer.removeLayer(m);
     });
@@ -354,13 +378,13 @@
       }
       s.appendChild(sum);
     }
-    AREAS.filter((a) => !state.filtro || a.fiscal === state.filtro).forEach((a) => {
+    AREAS.filter((a) => !state.filtro || fiscalDe(a.id) === state.filtro).forEach((a) => {
       const it = document.createElement('div');
       it.className = 'it';
       const sw = document.createElement('i'); sw.className = 'sw'; sw.style.background = colorOf(a.id);
       const box = document.createElement('div');
       const b = document.createElement('b'); b.textContent = 'Área ' + a.id;
-      const sp = document.createElement('span'); sp.textContent = a.fiscal;
+      const sp = document.createElement('span'); sp.textContent = fiscalDe(a.id);
       box.appendChild(b); box.appendChild(sp);
       it.appendChild(sw); it.appendChild(box);
       if (res.length) {
@@ -377,10 +401,10 @@
   function buildAoa() {
     const usados = state.headers.map(norm);
     const nomeLivre = (n) => (usados.includes(norm(n)) ? n + ' (normalizada)' : n);
-    const head = state.headers.concat([nomeLivre('Latitude'), nomeLivre('Longitude'), 'Área', 'Fiscal responsável', 'Situação', 'Precisão da localização']);
+    const head = state.headers.concat([nomeLivre('Latitude'), nomeLivre('Longitude'), 'Área', 'Fiscal responsável', 'Vigência do rodízio', 'Situação', 'Precisão da localização']);
     const body = state.rows.map((row, i) => {
       const r = state.results[i] || { lat: '', lng: '', area: null, status: 'Não processado', precisao: '' };
-      return row.concat([r.lat, r.lng, r.area ? 'Área ' + r.area : '', r.area ? byId[r.area].fiscal : '', r.status, r.precisao]);
+      return row.concat([r.lat, r.lng, r.area ? 'Área ' + r.area : '', r.area ? fiscalDe(r.area) : '', vigenciaLabel(state.rot), r.status, r.precisao]);
     });
     return [head].concat(body);
   }
@@ -423,7 +447,7 @@
     if (singleMarker) map.removeLayer(singleMarker);
     singleMarker = L.circleMarker([lat, lng], { radius: 8, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1, bubblingMouseEvents: false }).addTo(map);
     const id = findArea(lat, lng);
-    if (id) showRes(label + ' está na Área ' + id + ' — fiscal: ' + byId[id].fiscal, 'ok');
+    if (id) showRes(label + ' está na Área ' + id + ' — fiscal: ' + fiscalDe(id), 'ok');
     else showRes(label + ' não está dentro de nenhuma das 14 áreas.', 'no');
     map.setView([lat, lng], Math.max(map.getZoom(), 14));
   }
@@ -449,6 +473,33 @@
   $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar(); });
   map.on('click', (e) => locateOne(e.latlng.lat, e.latlng.lng, 'Ponto clicado'));
 
+  function buildVigencia() {
+    const v = $('vig');
+    v.textContent = '';
+    for (let r = 0; r <= DATAS.length; r++) {
+      const o = document.createElement('option');
+      o.value = String(r);
+      o.textContent = 'Rodízio: ' + vigenciaLabel(r);
+      v.appendChild(o);
+    }
+    v.value = String(state.rot);
+    const hoje = hojeISO();
+    const prox = DATAS.find((d) => d > hoje);
+    $('rodNote').textContent = 'Rodízio trimestral no sentido horário (cada fiscal passa para a área seguinte; a 14 volta para a 1). ' +
+      (prox ? 'Próxima troca: ' + fmtBR(prox) + '.' : 'Não há novas trocas programadas.');
+    v.addEventListener('change', () => {
+      state.rot = parseInt(v.value, 10);
+      applyFilter();
+      renderSide();
+      if (state.filtro) {
+        const ids = AREAS.filter((a) => fiscalDe(a.id) === state.filtro).map((a) => a.id);
+        if (ids.length) map.fitBounds(L.featureGroup(ids.map((id) => polys[id])).getBounds());
+      }
+    });
+  }
+
+  state.rot = rotDe(hojeISO());
+  buildVigencia();
   buildFilter();
   renderSide();
 })();

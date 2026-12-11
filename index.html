@@ -18,11 +18,13 @@
       <button id="btnCsv" class="sec" disabled>Baixar .csv</button>
       <button id="btnClear" class="sec" disabled>Limpar dados</button>
       <select id="flt" title="Filtrar por fiscal"></select>
+      <select id="vig" title="Vigência do rodízio"></select>
     </div>
     <div class="bar">
       <input id="q" placeholder="Pesquisar um endereço avulso (ex.: Av. Afonso Pena, 1000) ou coordenadas -20.46, -54.62">
       <button id="go" class="sec">Buscar</button>
     </div>
+    <div class="note" id="rodNote"></div>
     <div id="res"></div>
   </header>
 
@@ -59,6 +61,7 @@
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/xlsx.full.min.js"></script>
 <script src="data/areas.js"></script>
+<script src="data/rodizio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
